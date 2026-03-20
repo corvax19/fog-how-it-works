@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Туман: Тайны невидимого облака</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --sky: #e8f4f8;
+    --fog: #c8d8e4;
+    --dark: #2c3e50;
+    --accent: #5b9bd5;
+    --warm: #f5c542;
+    --soft-white: #f0f4f8;
+    --green: #7cb68e;
+    --orange: #e8985e;
+  }
+
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--dark);
+    color: var(--dark);
+  }
+
+  /* ── Slide container ── */
+  .deck {
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 2rem 5rem;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .5s ease, visibility .5s ease;
+    overflow-y: auto;
+    text-align: center;
+  }
+  .slide.active {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .slide h1 {
+    font-size: clamp(1.6rem, 4vw, 2.8rem);
+    margin-bottom: .6rem;
+    line-height: 1.2;
+  }
+  .slide h2 {
+    font-size: clamp(1.2rem, 3vw, 2rem);
+    margin-bottom: .5rem;
+    line-height: 1.3;
+  }
+  .slide p, .slide li {
+    font-size: clamp(1rem, 2.2vw, 1.35rem);
+    line-height: 1.6;
+    max-width: 700px;
+  }
+  .slide ul {
+    text-align: left;
+    margin: .5rem auto;
+    padding-left: 1.5rem;
+    max-width: 700px;
+  }
+  .slide li { margin-bottom: .4rem; }
+
+  .illustration {
+    width: min(90vw, 420px);
+    height: auto;
+    margin: 1rem 0;
+    flex-shrink: 0;
+  }
+
+  /* ── Per-slide backgrounds ── */
+  #slide-1  { background: linear-gradient(180deg, var(--sky) 0%, var(--fog) 100%); }
+  #slide-2  { background: linear-gradient(180deg, #dceefb 0%, #eef5f0 100%); }
+  #slide-3  { background: linear-gradient(180deg, #e4eff8 0%, #f4f7fa 100%); }
+  #slide-4  { background: linear-gradient(180deg, #f0e6d3 0%, #e8f0f4 100%); }
+  #slide-5  { background: linear-gradient(180deg, #e2eaef 0%, #f8f4e8 100%); }
+  #slide-6  { background: linear-gradient(180deg, #d8e8f0 0%, #e0e8e4 100%); }
+  #slide-7  { background: linear-gradient(180deg, #fdf6e3 0%, #e8f4f8 100%); }
+  #slide-8  { background: linear-gradient(180deg, #eae4f0 0%, #e8f0f8 100%); }
+  #slide-9  { background: linear-gradient(180deg, #e0f0e8 0%, #e8ecf4 100%); }
+  #slide-10 { background: linear-gradient(180deg, #f8f0e0 0%, #eef0f8 100%); }
+
+  /* ── Navigation bar ── */
+  .nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .8rem;
+    padding: .7rem 1rem;
+    background: rgba(44,62,80,.92);
+    backdrop-filter: blur(6px);
+    z-index: 100;
+  }
+  .nav button {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: .5rem 1.1rem;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: background .2s, transform .1s;
+    font-family: inherit;
+  }
+  .nav button:hover { background: #4a8bc4; }
+  .nav button:active { transform: scale(.95); }
+  .nav button:disabled { opacity: .35; cursor: default; transform: none; }
+  .nav .counter {
+    color: #ccc;
+    font-size: .95rem;
+    min-width: 7rem;
+    text-align: center;
+  }
+
+  /* ── Quiz answers ── */
+  .quiz-item { margin-bottom: 1.2rem; max-width: 700px; }
+  .quiz-item p { font-weight: 600; margin-bottom: .3rem; }
+  .quiz-answer {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: .4rem 1rem;
+    font-size: 1rem;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background .2s;
+  }
+  .quiz-answer:hover { background: #4a8bc4; }
+  .quiz-reveal {
+    margin-top: .4rem;
+    padding: .5rem .8rem;
+    background: rgba(91,155,213,.15);
+    border-radius: 6px;
+    display: none;
+    font-size: 1.1rem;
+  }
+  .quiz-reveal.show { display: block; }
+
+  /* ── Responsive tweaks ── */
+  @media (max-height: 600px) {
+    .slide { padding: 1rem 1rem 4.5rem; }
+    .illustration { width: min(70vw, 280px); }
+  }
+  @media (max-width: 480px) {
+    .nav { gap: .4rem; padding: .5rem .5rem; }
+    .nav button { padding: .45rem .7rem; font-size: .9rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="deck">
+
+<!-- ════════════════ SLIDE 1 ════════════════ -->
+<div class="slide active" id="slide-1">
+  <svg class="illustration" viewBox="0 0 420 260" xmlns="http://www.w3.org/2000/svg">
+    <!-- sky -->
+    <rect width="420" height="260" fill="#d0e8f2" rx="16"/>
+    <!-- distant mountains -->
+    <polygon points="0,180 70,100 140,180" fill="#8ba8b8"/>
+    <polygon points="100,180 190,80 280,180" fill="#9db8c6"/>
+    <polygon points="240,180 330,110 420,180" fill="#8ba8b8"/>
+    <!-- trees -->
+    <g fill="#5a8a6a">
+      <polygon points="50,180 65,130 80,180"/>
+      <polygon points="160,180 175,120 190,180"/>
+      <polygon points="300,180 318,125 336,180"/>
+      <polygon points="370,180 385,140 400,180"/>
+    </g>
+    <!-- fog layers -->
+    <ellipse cx="210" cy="190" rx="240" ry="22" fill="rgba(255,255,255,.7)"/>
+    <ellipse cx="180" cy="210" rx="260" ry="25" fill="rgba(255,255,255,.8)"/>
+    <ellipse cx="220" cy="230" rx="250" ry="28" fill="rgba(255,255,255,.85)"/>
+    <ellipse cx="200" cy="250" rx="260" ry="24" fill="rgba(255,255,255,.9)"/>
+    <!-- sun peeking -->
+    <circle cx="350" cy="55" r="32" fill="#f5c542" opacity=".9"/>
+    <g stroke="#f5c542" stroke-width="3" opacity=".6">
+      <line x1="350" y1="14" x2="350" y2="4"/>
+      <line x1="380" y1="28" x2="388" y2="20"/>
+      <line x1="392" y1="55" x2="404" y2="55"/>
+      <line x1="320" y1="28" x2="312" y2="20"/>
+    </g>
+  </svg>
+  <h1>Туман: Тайны невидимого облака</h1>
+  <p>Интерактивный урок о самом загадочном явлении природы</p>
+</div>
+
+<!-- ════════════════ SLIDE 2 ════════════════ -->
+<div class="slide" id="slide-2">
+  <h2>Что такое туман?</h2>
+  <svg class="illustration" viewBox="0 0 420 240" xmlns="http://www.w3.org/2000/svg">
+    <!-- sky -->
+    <rect width="420" height="240" fill="#c5dff0" rx="16"/>
+    <!-- ground -->
+    <rect y="170" width="420" height="70" fill="#8bba8b" rx="0 0 16 16"/>
+    <!-- cloud up high with arrow going down -->
+    <ellipse cx="200" cy="55" rx="70" ry="30" fill="#fff" opacity=".9"/>
+    <ellipse cx="170" cy="55" rx="45" ry="25" fill="#fff" opacity=".9"/>
+    <ellipse cx="235" cy="55" rx="45" ry="25" fill="#fff" opacity=".9"/>
+    <!-- arrow down -->
+    <line x1="200" y1="90" x2="200" y2="145" stroke="#5b9bd5" stroke-width="3" stroke-dasharray="8,5"/>
+    <polygon points="190,140 200,158 210,140" fill="#5b9bd5"/>
+    <!-- fog near ground -->
+    <ellipse cx="210" cy="172" rx="180" ry="18" fill="rgba(255,255,255,.75)"/>
+    <ellipse cx="190" cy="185" rx="200" ry="16" fill="rgba(255,255,255,.8)"/>
+    <!-- happy face on fog -->
+    <circle cx="185" cy="175" r="2.5" fill="#5b7a8a"/>
+    <circle cx="200" cy="175" r="2.5" fill="#5b7a8a"/>
+    <path d="M188,181 Q193,186 198,181" stroke="#5b7a8a" stroke-width="1.5" fill="none"/>
+    <!-- label -->
+    <text x="200" y="215" text-anchor="middle" font-size="14" fill="#2c3e50" font-weight="600">Облако, которое легло на землю!</text>
+  </svg>
+  <p><strong>Туман</strong> — это облако, которое образовалось прямо у поверхности земли.</p>
+  <p>По сути, когда ты идёшь в тумане — ты идёшь <em>внутри облака</em>!</p>
+</div>
+
+<!-- ════════════════ SLIDE 3 ════════════════ -->
+<div class="slide" id="slide-3">
+  <h2>Из чего состоит туман?</h2>
+  <svg class="illustration" viewBox="0 0 420 240" xmlns="http://www.w3.org/2000/svg">
+    <rect width="420" height="240" fill="#e8f0f6" rx="16"/>
+    <!-- magnifying glass -->
+    <circle cx="210" cy="120" r="80" fill="#f0f6fa" stroke="#5b9bd5" stroke-width="4"/>
+    <line x1="268" y1="178" x2="320" y2="230" stroke="#5b9bd5" stroke-width="6" stroke-linecap="round"/>
+    <!-- tiny water droplets inside magnifying glass -->
+    <g fill="#7cbce8" opacity=".85">
+      <circle cx="180" cy="95" r="6"/><circle cx="210" cy="85" r="5"/>
+      <circle cx="240" cy="100" r="7"/><circle cx="195" cy="120" r="5.5"/>
+      <circle cx="225" cy="115" r="6"/><circle cx="170" cy="130" r="5"/>
+      <circle cx="250" cy="130" r="5.5"/><circle cx="210" cy="140" r="6"/>
+      <circle cx="185" cy="150" r="4.5"/><circle cx="235" cy="148" r="5"/>
+      <circle cx="200" cy="105" r="4"/><circle cx="220" cy="135" r="4.5"/>
+    </g>
+    <!-- sparkle effects -->
+    <g fill="#fff" opacity=".9">
+      <circle cx="182" cy="92" r="2"/><circle cx="242" cy="97" r="1.5"/>
+      <circle cx="212" cy="137" r="1.5"/><circle cx="172" cy="127" r="1.8"/>
+    </g>
+  </svg>
+  <p>Туман состоит из <strong>миллиардов крошечных капелек воды</strong>, висящих в воздухе.</p>
+  <p>Каждая капелька в 100 раз тоньше человеческого волоса! Они настолько лёгкие, что не падают вниз, а парят.</p>
+</div>
+
+<!-- ════════════════ SLIDE 4 ════════════════ -->
+<div class="slide" id="slide-4">
+  <h2>Как образуется туман?</h2>
+  <svg class="illustration" viewBox="0 0 420 250" xmlns="http://www.w3.org/2000/svg">
+    <rect width="420" height="250" fill="#f0e8da" rx="16"/>
+    <!-- Step 1: warm moist air -->
+    <rect x="15" y="20" width="120" height="100" rx="12" fill="#ffe8c8" stroke="#e8985e" stroke-width="2"/>
+    <text x="75" y="44" text-anchor="middle" font-size="11" fill="#b06828" font-weight="600">1. Тёплый воздух</text>
+    <!-- wavy lines for warmth -->
+    <g stroke="#e8985e" stroke-width="1.5" fill="none" opacity=".6">
+      <path d="M45,58 Q55,52 65,58 Q75,64 85,58"/>
+      <path d="M45,70 Q55,64 65,70 Q75,76 85,70"/>
+      <path d="M45,82 Q55,76 65,82 Q75,88 85,82"/>
+    </g>
+    <!-- tiny water molecule symbols -->
+    <g fill="#7cbce8" opacity=".5">
+      <circle cx="50" cy="100" r="3"/><circle cx="68" cy="95" r="2.5"/>
+      <circle cx="88" cy="102" r="3"/><circle cx="100" cy="92" r="2.5"/>
+    </g>
+    <text x="75" y="115" text-anchor="middle" font-size="9" fill="#888">водяной пар</text>
+
+    <!-- Arrow 1→2 -->
+    <line x1="140" y1="70" x2="155" y2="70" stroke="#5b9bd5" stroke-width="2"/>
+    <polygon points="155,65 165,70 155,75" fill="#5b9bd5"/>
+
+    <!-- Step 2: cooling -->
+    <rect x="168" y="20" width="120" height="100" rx="12" fill="#d8e8f0" stroke="#5b9bd5" stroke-width="2"/>
+    <text x="228" y="44" text-anchor="middle" font-size="11" fill="#3a6a8a" font-weight="600">2. Остывает</text>
+    <!-- thermometer going down -->
+    <rect x="215" y="55" width="8" height="50" rx="4" fill="#fff" stroke="#5b9bd5" stroke-width="1.5"/>
+    <rect x="217" y="80" width="4" height="23" rx="2" fill="#5b9bd5"/>
+    <circle cx="219" cy="108" r="7" fill="#5b9bd5"/>
+    <!-- snowflake-ish marks -->
+    <text x="240" y="80" font-size="16" fill="#5b9bd5">❄</text>
+    <text x="195" y="90" font-size="12" fill="#5b9bd5">❄</text>
+
+    <!-- Arrow 2→3 -->
+    <line x1="293" y1="70" x2="308" y2="70" stroke="#5b9bd5" stroke-width="2"/>
+    <polygon points="308,65 318,70 308,75" fill="#5b9bd5"/>
+
+    <!-- Step 3: condensation = fog -->
+    <rect x="320" y="20" width="88" height="100" rx="12" fill="#e0ecf4" stroke="#7cb6d0" stroke-width="2"/>
+    <text x="364" y="44" text-anchor="middle" font-size="11" fill="#3a6a8a" font-weight="600">3. Туман!</text>
+    <!-- fog blobs -->
+    <ellipse cx="364" cy="72" rx="35" ry="10" fill="rgba(255,255,255,.8)"/>
+    <ellipse cx="364" cy="85" rx="30" ry="9" fill="rgba(255,255,255,.85)"/>
+    <ellipse cx="364" cy="97" rx="35" ry="10" fill="rgba(255,255,255,.9)"/>
+    <!-- tiny drops -->
+    <g fill="#7cbce8">
+      <circle cx="345" cy="70" r="3"/><circle cx="360" cy="78" r="2.5"/>
+      <circle cx="375" cy="72" r="3"/><circle cx="355" cy="90" r="2.5"/>
+      <circle cx="370" cy="95" r="3"/><circle cx="382" cy="85" r="2.5"/>
+    </g>
+
+    <!-- Explanation below -->
+    <text x="210" y="155" text-anchor="middle" font-size="13" fill="#2c3e50" font-weight="600">Конденсация — превращение пара в капли</text>
+    <g fill="#7cbce8" opacity=".4">
+      <circle cx="80" cy="185" r="20"/><circle cx="160" cy="195" r="15"/>
+      <circle cx="260" cy="188" r="18"/><circle cx="340" cy="195" r="16"/>
+    </g>
+    <text x="210" y="230" text-anchor="middle" font-size="11.5" fill="#555">Когда воздух не может больше «удерживать» водяной пар — пар становится каплями</text>
+  </svg>
+  <p>Воздух всегда содержит <strong>водяной пар</strong> — невидимую воду в газообразном состоянии.</p>
+  <p>Когда воздух остывает, он больше не может удержать весь пар, и тот превращается в крошечные капельки. Это называется <strong>конденсация</strong>.</p>
+</div>
+
+<!-- ════════════════ SLIDE 5 ════════════════ -->
+<div class="slide" id="slide-5">
+  <h2>Рецепт тумана</h2>
+  <svg class="illustration" viewBox="0 0 420 260" xmlns="http://www.w3.org/2000/svg">
+    <rect width="420" height="260" fill="#f4f0e4" rx="16"/>
+    <!-- recipe card background -->
+    <rect x="30" y="15" width="360" height="230" rx="14" fill="#fff" stroke="#d8c8a8" stroke-width="2"/>
+    <!-- title -->
+    <text x="210" y="48" text-anchor="middle" font-size="16" fill="#8b6e3e" font-weight="700">🍳 Рецепт идеального тумана</text>
+    <line x1="60" y1="58" x2="360" y2="58" stroke="#d8c8a8" stroke-width="1"/>
+
+    <!-- Ingredient 1: humidity -->
+    <g transform="translate(60, 75)">
+      <!-- water drop icon -->
+      <path d="M15,0 Q15,0 8,14 Q0,24 8,30 Q12,34 15,34 Q18,34 22,30 Q30,24 22,14 Z" fill="#7cbce8"/>
+      <text x="40" y="14" font-size="13" fill="#2c3e50" font-weight="600">Высокая влажность</text>
+      <text x="40" y="30" font-size="11" fill="#777">Много водяного пара в воздухе</text>
+    </g>
+
+    <!-- Ingredient 2: cooling -->
+    <g transform="translate(60, 125)">
+      <!-- thermometer icon -->
+      <rect x="5" y="0" width="10" height="28" rx="5" fill="#d0e0f0" stroke="#5b9bd5" stroke-width="1.5"/>
+      <circle cx="10" cy="30" r="7" fill="#5b9bd5"/>
+      <rect x="7" y="14" width="6" height="15" rx="3" fill="#5b9bd5"/>
+      <text x="40" y="14" font-size="13" fill="#2c3e50" font-weight="600">Охлаждение воздуха</text>
+      <text x="40" y="30" font-size="11" fill="#777">Температура падает до «точки росы»</text>
+    </g>
+
+    <!-- Ingredient 3: calm wind -->
+    <g transform="translate(60, 175)">
+      <!-- gentle breeze lines -->
+      <g stroke="#8bb8a0" stroke-width="2" fill="none" stroke-linecap="round">
+        <path d="M2,8 Q10,4 18,8"/>
+        <path d="M2,16 Q12,12 22,16"/>
+        <path d="M2,24 Q8,20 14,24"/>
+      </g>
+      <text x="40" y="14" font-size="13" fill="#2c3e50" font-weight="600">Слабый ветер</text>
+      <text x="40" y="30" font-size="11" fill="#777">Сильный ветер развеет капли</text>
+    </g>
+
+    <!-- checkmark flourish -->
+    <g transform="translate(320, 200)" fill="#7cb68e">
+      <path d="M0,18 L8,26 L24,6" stroke="#7cb68e" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </svg>
+  <p>Смешай все три ингредиента — и получишь туман!</p>
+  <p>Чаще всего это происходит <strong>ночью и ранним утром</strong>, когда земля отдаёт тепло и воздух у поверхности быстро остывает.</p>
+</div>
+
+<!-- ════════════════ SLIDE 6 ════════════════ -->
+<div class="slide" id="slide-6">
+  <h2>Виды тумана</h2>
+  <svg class="illustration" viewBox="0 0 420 240" xmlns="http://www.w3.org/2000/svg">
+    <rect width="420" height="240" fill="#e4eef4" rx="16"/>
+
+    <!-- Type 1: Radiation fog (night) -->
+    <g transform="translate(10, 15)">
+      <rect width="125" height="210" rx="10" fill="#2a3a5c"/>
+      <text x="62" y="24" text-anchor="middle" font-size="11" fill="#e8d888" font-weight="600">Радиационный</text>
+      <!-- moon -->
+      <circle cx="95" cy="55" r="16" fill="#f0e878"/>
+      <circle cx="102" cy="50" r="14" fill="#2a3a5c"/>
+      <!-- stars -->
+      <g fill="#f0e878" opacity=".6">
+        <circle cx="30" cy="45" r="1.5"/><circle cx="55" cy="38" r="1"/>
+        <circle cx="45" cy="60" r="1.2"/><circle cx="75" cy="42" r="1"/>
+      </g>
+      <!-- ground -->
+      <rect x="0" y="150" width="125" height="60" rx="0 0 10 10" fill="#3a5a3a"/>
+      <!-- fog -->
+      <ellipse cx="62" cy="150" rx="60" ry="14" fill="rgba(255,255,255,.6)"/>
+      <ellipse cx="62" cy="165" rx="58" ry="12" fill="rgba(255,255,255,.7)"/>
+      <!-- label -->
+      <text x="62" y="200" text-anchor="middle" font-size="10" fill="#aacaaa">Ночью земля</text>
+      <text x="62" y="214" text-anchor="middle" font-size="10" fill="#aacaaa">остывает</text>
+    </g>
+
+    <!-- Type 2: Advection fog (sea) -->
+    <g transform="translate(148, 15)">
+      <rect width="125" height="210" rx="10" fill="#c0d8e8"/>
+      <text x="62" y="24" text-anchor="middle" font-size="11" fill="#2c5a7a" font-weight="600">Адвективный</text>
+      <!-- sea waves -->
+      <path d="M0,160 Q15,150 30,160 Q45,170 60,160 Q75,150 90,160 Q105,170 125,160 L125,210 L0,210 Z" fill="#5a9aba"/>
+      <path d="M0,170 Q20,162 40,170 Q60,178 80,170 Q100,162 125,170 L125,210 L0,210 Z" fill="#4a88a8"/>
+      <!-- warm air arrow from left -->
+      <text x="16" y="85" font-size="9" fill="#c05040">тёплый</text>
+      <text x="16" y="97" font-size="9" fill="#c05040">воздух →</text>
+      <!-- cold water label -->
+      <text x="62" y="195" text-anchor="middle" font-size="9" fill="#fff">холодное море</text>
+      <!-- fog over sea -->
+      <ellipse cx="82" cy="130" rx="45" ry="16" fill="rgba(255,255,255,.7)"/>
+      <ellipse cx="70" cy="145" rx="55" ry="14" fill="rgba(255,255,255,.75)"/>
+    </g>
+
+    <!-- Type 3: Mountain/upslope fog -->
+    <g transform="translate(286, 15)">
+      <rect width="125" height="210" rx="10" fill="#b8d0c0"/>
+      <text x="62" y="24" text-anchor="middle" font-size="11" fill="#2c5a3a" font-weight="600">Горный</text>
+      <!-- mountain -->
+      <polygon points="62,60 10,180 114,180" fill="#6a8a6a"/>
+      <polygon points="62,60 45,95 80,95" fill="#8aaa8a"/>
+      <!-- cloud/fog wrapping mountain -->
+      <ellipse cx="62" cy="110" rx="55" ry="16" fill="rgba(255,255,255,.7)"/>
+      <ellipse cx="50" cy="130" rx="50" ry="14" fill="rgba(255,255,255,.65)"/>
+      <!-- arrow going up slope -->
+      <line x1="20" y1="170" x2="45" y2="115" stroke="#5b9bd5" stroke-width="2" stroke-dasharray="5,3"/>
+      <polygon points="40,118 46,108 50,120" fill="#5b9bd5"/>
+      <text x="62" y="200" text-anchor="middle" font-size="10" fill="#3a6a4a">Воздух поднимается</text>
+      <text x="62" y="214" text-anchor="middle" font-size="10" fill="#3a6a4a">и остывает</text>
+    </g>
+  </svg>
+  <ul>
+    <li><strong>Радиационный</strong> — образуется ночью, когда земля отдаёт тепло</li>
+    <li><strong>Адвективный</strong> — тёплый воздух приходит на холодную поверхность (море, река)</li>
+    <li><strong>Горный</strong> — воздух поднимается по склону и остывает</li>
+  </ul>
+</div>
+
+<!-- ════════════════ SLIDE 7 ════════════════ -->
+<div class="slide" id="slide-7">
+  <h2>Почему туман исчезает?</h2>
+  <svg class="illustration" viewBox="0 0 420 220" xmlns="http://www.w3.org/2000/svg">
+    <rect width="420" height="220" fill="#fdf6e3" rx="16"/>
+    <!-- Sun with rays -->
+    <circle cx="210" cy="50" r="36" fill="#f5c542"/>
+    <g stroke="#f5c542" stroke-width="3" stroke-linecap="round" opacity=".7">
+      <line x1="210" y1="4" x2="210" y2="-6"/>
+      <line x1="245" y1="18" x2="252" y2="10"/>
+      <line x1="256" y1="50" x2="266" y2="50"/>
+      <line x1="245" y1="82" x2="252" y2="90"/>
+      <line x1="175" y1="18" x2="168" y2="10"/>
+      <line x1="164" y1="50" x2="154" y2="50"/>
+      <line x1="175" y1="82" x2="168" y2="90"/>
+    </g>
+    <!-- sun face -->
+    <circle cx="198" cy="45" r="3.5" fill="#c8960a"/>
+    <circle cx="222" cy="45" r="3.5" fill="#c8960a"/>
+    <path d="M200,58 Q210,66 220,58" stroke="#c8960a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+
+    <!-- heat rays going down -->
+    <g stroke="#f5c542" stroke-width="1.5" opacity=".4" stroke-dasharray="6,4">
+      <line x1="180" y1="90" x2="140" y2="150"/>
+      <line x1="200" y1="90" x2="190" y2="150"/>
+      <line x1="220" y1="90" x2="230" y2="150"/>
+      <line x1="240" y1="90" x2="280" y2="150"/>
+    </g>
+
+    <!-- fog dissolving - getting more transparent left to right -->
+    <ellipse cx="100" cy="170" rx="90" ry="16" fill="rgba(200,216,228,.8)"/>
+    <ellipse cx="210" cy="175" rx="80" ry="14" fill="rgba(200,216,228,.45)"/>
+    <ellipse cx="320" cy="172" rx="80" ry="14" fill="rgba(200,216,228,.2)"/>
+
+    <!-- upward arrows (evaporation) -->
+    <g stroke="#7cbce8" stroke-width="1.5" fill="#7cbce8" opacity=".5">
+      <line x1="150" y1="160" x2="150" y2="130"/><polygon points="145,132 150,122 155,132"/>
+      <line x1="210" y1="162" x2="210" y2="125"/><polygon points="205,127 210,117 215,127"/>
+      <line x1="270" y1="158" x2="270" y2="120"/><polygon points="265,122 270,112 275,122"/>
+      <line x1="330" y1="155" x2="330" y2="115"/><polygon points="325,117 330,107 335,117"/>
+    </g>
+
+    <text x="210" y="210" text-anchor="middle" font-size="13" fill="#2c3e50" font-weight="500">Капли испаряются обратно в невидимый пар ↑</text>
+  </svg>
+  <p>Утром <strong>солнце нагревает</strong> землю и воздух. Капли тумана получают энергию и <strong>испаряются</strong> — снова превращаются в невидимый пар.</p>
+  <p>Ветер тоже помогает — он перемешивает воздух и «разбавляет» туман.</p>
+</div>
+
+<!-- ════════════════ SLIDE 8 ════════════════ -->
+<div class="slide" id="slide-8">
+  <h2>Физика тумана простыми словами</h2>
+  <svg class="illustration" viewBox="0 0 420 300" xmlns="http://www.w3.org/2000/svg" style="width: min(92vw, 500px);">
+    <rect width="420" height="300" fill="#eae4f0" rx="16"/>
+
+    <!-- ── Left: warm air = big sponge ── -->
+    <g transform="translate(15, 12)">
+      <!-- label -->
+      <rect x="10" y="0" width="170" height="28" rx="14" fill="#f5c542" opacity=".3"/>
+      <text x="95" y="19" text-anchor="middle" font-size="13" fill="#8a6800" font-weight="700">🌡 Тёплый воздух</text>
+
+      <!-- big sponge body with rounded bubbly shape -->
+      <rect x="15" y="38" width="160" height="90" rx="18" fill="#f5c542" stroke="#d4a832" stroke-width="2.5"/>
+      <!-- sponge texture: pores -->
+      <g fill="#e8b420" opacity=".35">
+        <circle cx="42" cy="60" r="7"/><circle cx="68" cy="55" r="8"/>
+        <circle cx="100" cy="58" r="7.5"/><circle cx="135" cy="55" r="7"/>
+        <circle cx="155" cy="65" r="6"/><circle cx="50" cy="82" r="7.5"/>
+        <circle cx="80" cy="85" r="8"/><circle cx="115" cy="80" r="7"/>
+        <circle cx="145" cy="85" r="6.5"/><circle cx="60" cy="108" r="6"/>
+        <circle cx="95" cy="105" r="7"/><circle cx="130" cy="108" r="6.5"/>
+      </g>
+      <!-- water drops INSIDE the sponge (held safely) -->
+      <g fill="#5ba8e0" opacity=".7">
+        <circle cx="42" cy="60" r="4"/><circle cx="68" cy="55" r="4.5"/>
+        <circle cx="100" cy="58" r="4"/><circle cx="135" cy="55" r="4"/>
+        <circle cx="50" cy="82" r="4.5"/><circle cx="80" cy="85" r="4.5"/>
+        <circle cx="115" cy="80" r="4"/><circle cx="145" cy="85" r="3.5"/>
+        <circle cx="60" cy="108" r="3.5"/><circle cx="95" cy="105" r="4"/>
+        <circle cx="130" cy="108" r="3.5"/>
+      </g>
+
+      <!-- caption -->
+      <text x="95" y="150" text-anchor="middle" font-size="12" fill="#6a5a20" font-weight="600">Большая губка</text>
+      <text x="95" y="166" text-anchor="middle" font-size="11" fill="#888">Вмещает всю воду внутри</text>
+    </g>
+
+    <!-- ── Center: arrow with "остывает" ── -->
+    <g transform="translate(192, 55)">
+      <line x1="0" y1="30" x2="28" y2="30" stroke="#5b9bd5" stroke-width="2.5"/>
+      <polygon points="28,24 40,30 28,36" fill="#5b9bd5"/>
+      <text x="20" y="18" text-anchor="middle" font-size="10" fill="#5b9bd5" font-weight="600">остывает</text>
+      <!-- snowflake -->
+      <text x="20" y="52" text-anchor="middle" font-size="14" fill="#5b9bd5">❄️</text>
+    </g>
+
+    <!-- ── Right: cold air = squeezed sponge, water dripping ── -->
+    <g transform="translate(235, 12)">
+      <!-- label -->
+      <rect x="10" y="0" width="170" height="28" rx="14" fill="#5b9bd5" opacity=".2"/>
+      <text x="95" y="19" text-anchor="middle" font-size="13" fill="#2c5a8a" font-weight="700">❄ Холодный воздух</text>
+
+      <!-- small squeezed sponge -->
+      <rect x="35" y="48" width="110" height="60" rx="14" fill="#a0c4d8" stroke="#7aa8b8" stroke-width="2.5"/>
+      <!-- squeeze marks on sides -->
+      <g stroke="#7aa8b8" stroke-width="1.5" opacity=".5">
+        <path d="M32,58 Q28,78 32,98" fill="none"/>
+        <path d="M148,58 Q152,78 148,98" fill="none"/>
+      </g>
+      <!-- pores (fewer, compressed) -->
+      <g fill="#88b4c8" opacity=".4">
+        <circle cx="60" cy="68" r="5.5"/><circle cx="85" cy="65" r="6"/>
+        <circle cx="115" cy="68" r="5.5"/><circle cx="70" cy="88" r="5.5"/>
+        <circle cx="100" cy="90" r="5.5"/><circle cx="130" cy="86" r="5"/>
+      </g>
+
+      <!-- water drops FALLING out below the sponge -->
+      <g fill="#5ba8e0">
+        <!-- drop shapes (teardrop paths) -->
+        <g transform="translate(55, 115)">
+          <path d="M0,-6 Q0,-6 -4,2 Q-5,6 0,7 Q5,6 4,2 Z" fill="#5ba8e0"/>
+        </g>
+        <g transform="translate(75, 122)">
+          <path d="M0,-6 Q0,-6 -4,2 Q-5,6 0,7 Q5,6 4,2 Z" fill="#5ba8e0"/>
+        </g>
+        <g transform="translate(95, 118)">
+          <path d="M0,-6 Q0,-6 -4,2 Q-5,6 0,7 Q5,6 4,2 Z" fill="#5ba8e0"/>
+        </g>
+        <g transform="translate(115, 125)">
+          <path d="M0,-6 Q0,-6 -4,2 Q-5,6 0,7 Q5,6 4,2 Z" fill="#5ba8e0"/>
+        </g>
+        <g transform="translate(65, 138)">
+          <path d="M0,-5 Q0,-5 -3,1.5 Q-4,5 0,6 Q4,5 3,1.5 Z" fill="#5ba8e0" opacity=".7"/>
+        </g>
+        <g transform="translate(85, 142)">
+          <path d="M0,-5 Q0,-5 -3,1.5 Q-4,5 0,6 Q4,5 3,1.5 Z" fill="#5ba8e0" opacity=".7"/>
+        </g>
+        <g transform="translate(105, 140)">
+          <path d="M0,-5 Q0,-5 -3,1.5 Q-4,5 0,6 Q4,5 3,1.5 Z" fill="#5ba8e0" opacity=".6"/>
+        </g>
+      </g>
+      <!-- fog forming at the bottom from drops -->
+      <ellipse cx="90" cy="160" rx="65" ry="10" fill="rgba(200,220,235,.6)"/>
+      <ellipse cx="90" cy="170" rx="70" ry="9" fill="rgba(200,220,235,.45)"/>
+
+      <!-- caption -->
+      <text x="95" y="196" text-anchor="middle" font-size="12" fill="#2c5a8a" font-weight="600">Маленькая губка</text>
+      <text x="95" y="212" text-anchor="middle" font-size="11" fill="#888">Вода вытекает = туман!</text>
+    </g>
+
+    <!-- ── Bottom: dew point card ── -->
+    <rect x="20" y="240" width="380" height="48" rx="12" fill="rgba(255,255,255,.7)" stroke="#c8b8d8" stroke-width="1"/>
+    <circle cx="46" cy="264" r="14" fill="#5b9bd5" opacity=".15"/>
+    <text x="46" y="269" text-anchor="middle" font-size="16" fill="#5b9bd5">💧</text>
+    <text x="70" y="258" font-size="12.5" fill="#2c3e50" font-weight="700">Точка росы</text>
+    <text x="138" y="258" font-size="12.5" fill="#2c3e50"> — температура, при которой «губка» переполняется</text>
+    <text x="70" y="278" font-size="11" fill="#666">Воздух остыл до точки росы → пар превращается в капли → появляется туман</text>
+  </svg>
+  <p>Представь, что воздух — это <strong>губка</strong>. Тёплая губка — большая, вмещает много воды. Остывает — сжимается, и вода вытекает в виде капель тумана.</p>
+</div>
+
+<!-- ════════════════ SLIDE 9 ════════════════ -->
+<div class="slide" id="slide-9">
+  <h2>Интересные факты о тумане</h2>
+  <svg class="illustration" viewBox="0 0 420 230" xmlns="http://www.w3.org/2000/svg">
+    <rect width="420" height="230" fill="#e4f0e8" rx="16"/>
+
+    <!-- Globe -->
+    <circle cx="105" cy="100" r="55" fill="#5a9aba" stroke="#4a7a9a" stroke-width="2"/>
+    <!-- continents rough shapes -->
+    <g fill="#7cb68e" opacity=".7">
+      <ellipse cx="90" cy="78" rx="20" ry="12"/>
+      <ellipse cx="118" cy="90" rx="12" ry="18"/>
+      <ellipse cx="85" cy="110" rx="15" ry="10"/>
+      <ellipse cx="120" cy="118" rx="8" ry="10"/>
+    </g>
+    <!-- fog markers -->
+    <g>
+      <circle cx="78" cy="78" r="5" fill="#fff" opacity=".8"/>
+      <circle cx="78" cy="78" r="2" fill="#e85050"/>
+      <circle cx="125" cy="105" r="5" fill="#fff" opacity=".8"/>
+      <circle cx="125" cy="105" r="2" fill="#e85050"/>
+      <circle cx="70" cy="105" r="5" fill="#fff" opacity=".8"/>
+      <circle cx="70" cy="105" r="2" fill="#e85050"/>
+    </g>
+
+    <!-- Fact cards on the right -->
+    <g transform="translate(185, 15)">
+      <rect width="220" height="55" rx="8" fill="rgba(255,255,255,.8)"/>
+      <text x="12" y="22" font-size="11.5" fill="#2c3e50" font-weight="600">🌁 Самое туманное место</text>
+      <text x="12" y="40" font-size="10.5" fill="#555">Гранд-Бэнкс (Канада) — туман</text>
+      <text x="12" y="52" font-size="10.5" fill="#555">более 200 дней в году!</text>
+    </g>
+    <g transform="translate(185, 80)">
+      <rect width="220" height="55" rx="8" fill="rgba(255,255,255,.8)"/>
+      <text x="12" y="22" font-size="11.5" fill="#2c3e50" font-weight="600">🪐 Туман на Титане</text>
+      <text x="12" y="40" font-size="10.5" fill="#555">На спутнике Сатурна бывает туман,</text>
+      <text x="12" y="52" font-size="10.5" fill="#555">но из жидкого метана!</text>
+    </g>
+    <g transform="translate(185, 145)">
+      <rect width="220" height="55" rx="8" fill="rgba(255,255,255,.8)"/>
+      <text x="12" y="22" font-size="11.5" fill="#2c3e50" font-weight="600">🏜️ Туман-спаситель</text>
+      <text x="12" y="40" font-size="10.5" fill="#555">В пустыне Атакама ловят туман</text>
+      <text x="12" y="52" font-size="10.5" fill="#555">сетками для питьевой воды!</text>
+    </g>
+  </svg>
+</div>
+
+<!-- ════════════════ SLIDE 10 ════════════════ -->
+<div class="slide" id="slide-10">
+  <h2>Проверь себя!</h2>
+  <svg class="illustration" viewBox="0 0 420 140" xmlns="http://www.w3.org/2000/svg" style="width: min(80vw, 320px);">
+    <rect width="420" height="140" fill="#f8f0e0" rx="16"/>
+    <!-- Owl body -->
+    <ellipse cx="210" cy="90" rx="45" ry="42" fill="#c8a060"/>
+    <!-- Owl belly -->
+    <ellipse cx="210" cy="100" rx="30" ry="28" fill="#e8d8b8"/>
+    <!-- Owl eyes -->
+    <circle cx="195" cy="72" r="16" fill="#fff" stroke="#8a6a2a" stroke-width="2"/>
+    <circle cx="225" cy="72" r="16" fill="#fff" stroke="#8a6a2a" stroke-width="2"/>
+    <circle cx="197" cy="72" r="8" fill="#2c3e50"/>
+    <circle cx="227" cy="72" r="8" fill="#2c3e50"/>
+    <circle cx="199" cy="70" r="3" fill="#fff"/>
+    <circle cx="229" cy="70" r="3" fill="#fff"/>
+    <!-- Owl beak -->
+    <polygon points="210,82 206,90 214,90" fill="#e8985e"/>
+    <!-- Owl ears -->
+    <polygon points="178,52 185,35 195,55" fill="#c8a060"/>
+    <polygon points="242,52 235,35 225,55" fill="#c8a060"/>
+    <!-- Graduation cap -->
+    <polygon points="170,42 210,28 250,42 210,55" fill="#2c3e50"/>
+    <rect x="205" y="20" width="10" height="12" fill="#2c3e50"/>
+    <line x1="250" y1="42" x2="255" y2="58" stroke="#2c3e50" stroke-width="2"/>
+    <circle cx="255" cy="60" r="3" fill="#f5c542"/>
+    <!-- Owl feet -->
+    <g fill="#e8985e">
+      <ellipse cx="198" cy="132" rx="10" ry="4"/>
+      <ellipse cx="222" cy="132" rx="10" ry="4"/>
+    </g>
+  </svg>
+
+  <div class="quiz-item">
+    <p>1. Что такое туман?</p>
+    <button class="quiz-answer" onclick="this.nextElementSibling.classList.toggle('show')">Показать ответ</button>
+    <div class="quiz-reveal">Облако, которое образовалось прямо у поверхности земли.</div>
+  </div>
+  <div class="quiz-item">
+    <p>2. Какие три условия нужны для образования тумана?</p>
+    <button class="quiz-answer" onclick="this.nextElementSibling.classList.toggle('show')">Показать ответ</button>
+    <div class="quiz-reveal">Высокая влажность, охлаждение воздуха и слабый ветер.</div>
+  </div>
+  <div class="quiz-item">
+    <p>3. Что такое конденсация?</p>
+    <button class="quiz-answer" onclick="this.nextElementSibling.classList.toggle('show')">Показать ответ</button>
+    <div class="quiz-reveal">Превращение водяного пара (газа) в жидкие капельки воды.</div>
+  </div>
+  <div class="quiz-item">
+    <p>4. Почему туман исчезает утром?</p>
+    <button class="quiz-answer" onclick="this.nextElementSibling.classList.toggle('show')">Показать ответ</button>
+    <div class="quiz-reveal">Солнце нагревает воздух, капли испаряются обратно в невидимый водяной пар.</div>
+  </div>
+</div>
+
+</div><!-- /deck -->
+
+<!-- ── Navigation ── -->
+<nav class="nav">
+  <button id="btn-first" title="В начало">⏮</button>
+  <button id="btn-prev" title="Назад">◀ Назад</button>
+  <span class="counter" id="counter"></span>
+  <button id="btn-next" title="Вперёд">Вперёд ▶</button>
+</nav>
+
+<script>
+(function () {
+  const slides = document.querySelectorAll('.slide');
+  const total = slides.length;
+  let current = 0;
+
+  const btnFirst = document.getElementById('btn-first');
+  const btnPrev  = document.getElementById('btn-prev');
+  const btnNext  = document.getElementById('btn-next');
+  const counter  = document.getElementById('counter');
+
+  function show(index) {
+    if (index < 0 || index >= total) return;
+    slides[current].classList.remove('active');
+    current = index;
+    slides[current].classList.add('active');
+    update();
+  }
+
+  function update() {
+    counter.textContent = `${current + 1} / ${total}`;
+    btnFirst.disabled = current === 0;
+    btnPrev.disabled  = current === 0;
+    btnNext.disabled  = current === total - 1;
+  }
+
+  btnFirst.addEventListener('click', () => show(0));
+  btnPrev.addEventListener('click',  () => show(current - 1));
+  btnNext.addEventListener('click',  () => show(current + 1));
+
+  /* Keyboard navigation */
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); show(current + 1); }
+    if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')   { e.preventDefault(); show(current - 1); }
+    if (e.key === 'Home') { e.preventDefault(); show(0); }
+    if (e.key === 'End')  { e.preventDefault(); show(total - 1); }
+  });
+
+  /* Swipe navigation */
+  let touchStartX = 0;
+  let touchStartY = 0;
+
+  document.addEventListener('touchstart', (e) => {
+    touchStartX = e.changedTouches[0].screenX;
+    touchStartY = e.changedTouches[0].screenY;
+  }, { passive: true });
+
+  document.addEventListener('touchend', (e) => {
+    const dx = e.changedTouches[0].screenX - touchStartX;
+    const dy = e.changedTouches[0].screenY - touchStartY;
+    if (Math.abs(dx) < 50 || Math.abs(dy) > Math.abs(dx)) return;  /* ignore taps & vertical scrolls */
+    if (dx < 0) show(current + 1);  /* swipe left  → next */
+    else        show(current - 1);  /* swipe right → prev */
+  }, { passive: true });
+
+  update();
+})();
+</script>
+</body>
+</html>
